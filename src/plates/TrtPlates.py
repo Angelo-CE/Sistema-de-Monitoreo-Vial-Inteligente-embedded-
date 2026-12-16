@@ -1,9 +1,11 @@
+import sys
+
 import tensorrt as trt
 import torch
 import torch.nn.functional as F
 import numpy as np
 import os
-from detectTrt import nms
+from plates.trt_utils import nms
 
 class TRTPlates(object):
     def __init__(self, path, conf=0.35, iou=0.5):

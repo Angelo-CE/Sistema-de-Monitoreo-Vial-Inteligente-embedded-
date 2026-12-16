@@ -10,14 +10,14 @@ from torch.utils.data import Dataset, DataLoader
 # ==========================================
 # 0. PARÁMETROS GENERALES
 # ==========================================
-DATASET_IMG_DIR = "./Dataset_LPRNet/images"
+DATASET_IMG_DIR = "../system-monitoring-files/datasets/Dataset_LPRNet_Synth/images"
+DATASET_LBL_DIR = "../system-monitoring-files/datasets/Dataset_LPRNet_Synth/labels"
 
-DATASET_LBL_DIR = "./Dataset_LPRNet/labels"
-EPOCHS = 50                            # Variable para definir las épocas
-BATCH_SIZE = 8
-LEARNING_RATE = 0.0001                # LR ligeramente más bajo para ajustes/fine-tuning
-PRETRAINED_MODEL = "./models/ocr/lprnet_cr_best_v1.pth"  # Archivo a cargar (dejar en None si es desde cero)
-SAVE_MODEL_PATH = "./models/ocr/lprnet_cr_best_v2.pth"
+EPOCHS = 25                            # Variable para definir las épocas
+BATCH_SIZE = 128
+LEARNING_RATE = 0.00005                # LR ligeramente más bajo para ajustes/fine-tuning
+PRETRAINED_MODEL = "./models/ocr/lprnet_cr_best_v2.pth"  # Archivo a cargar (dejar en None si es desde cero)
+SAVE_MODEL_PATH = "./models/ocr/lprnet_cr_best_v4.pth"
 
 # ==========================================
 # 1. DICCIONARIO Y CONFIGURACIÓN
@@ -174,7 +174,7 @@ def train():
         print("[INFO] No se encontró modelo previo o no se especificó. Entrenando desde cero.")
 
     ctc_loss = nn.CTCLoss(blank=BLANK_IDX, zero_infinity=True)
-    optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
+    optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, weight_decay=1e-5)
 
     print(f"[INFO] Iniciando entrenamiento por {EPOCHS} épocas en {device}...")
     model.train()

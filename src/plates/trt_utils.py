@@ -1,11 +1,6 @@
 import numpy as np
 
 
-
-# ---Detector TRT
-
-
-
 def iou_mat(a, b):
     x1 = np.maximum(a[:, None, 0], b[None, :, 0]); y1 = np.maximum(a[:, None, 1], b[None, :, 1])
     x2 = np.minimum(a[:, None, 2], b[None, :, 2]); y2 = np.minimum(a[:, None, 3], b[None, :, 3])

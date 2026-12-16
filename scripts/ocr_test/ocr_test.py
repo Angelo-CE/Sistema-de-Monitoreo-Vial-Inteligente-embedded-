@@ -55,7 +55,7 @@ def decode_greedy(preds):
         prev_idx = idx
     return "".join(char_list)
 
-def test_inference(img_path, model_path="./models/ocr/lprnet_cr_best_v2.pth"):
+def test_inference(img_path, model_path="./models/ocr/lprnet_cr_best_v3.pth"):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = LPRNet(num_classes=len(CHARS)).to(device)
     model.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
@@ -76,5 +76,5 @@ def test_inference(img_path, model_path="./models/ocr/lprnet_cr_best_v2.pth"):
         print(f"Predicción para {img_path}: '{text}'")
 
 if __name__ == "__main__":
-    test_inference("./Dataset_LPRNet_Synth/images/cr_synth_00039.jpg")
+    test_inference("../system-monitoring-files/datasets/Dataset_LPRNet_Synth/images/cr_synth_00009.jpg")
     #test_inference("./Dataset_LPRNet/images/00020.jpg")
