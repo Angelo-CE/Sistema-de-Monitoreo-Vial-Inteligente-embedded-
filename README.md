@@ -95,19 +95,19 @@ Detalles que conviene conocer:
 │   │   ├── vehicleTracker.py # tracker IoU con predicción de movimiento
 │   │   ├── speedEstimator.py # homografía y velocidad
 │   │   └── trt_utils.py      # NMS / IoU
+|   ├── tools/                # scripts de las pruebas de validación (§6)
 │   └── Calibrator/           # herramientas de preparación (§3)
 │       ├── ExtractFrame.py   # un frame desde la cámara
 │       ├── ExtractVideo.py   # graba un video con la cámara
 │       ├── ExtractROI.py     # 4 puntos + medidas reales → matriz H
 │       ├── checkHomography.py# valida la escala de H con distancias conocidas
 │       └── CameraCalib.py    # (opcional) distorsión del lente con tablero
-├── models/3.0/
+├── models/for_jetson/
 │   ├── yolov8n_288x512.engine
 │   ├── plates_416.engine
 │   └── lprnet_cr_best_v3.pth
 ├── Street_Cam/               # imágenes, videos y H.json de cada escena
 │   └── Hmatrix/
-└── tools/                    # scripts de las pruebas de validación (§6)
 ```
 
 Todos los comandos de este README se ejecutan **desde la raíz del repositorio**: las rutas de los modelos (`./models/...`) son relativas a ella.
