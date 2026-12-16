@@ -10,7 +10,7 @@ import torch.nn as nn
 # CONFIGURACIÓN Y PARÁMETROS
 # ==========================================
   
-LPRNET_MODEL_PATH = "./models/ocr/lprnet_cr_best_v2.pth"
+LPRNET_MODEL_PATH = "./models/3.0/lprnet_cr_best_v3.pth"
 
 
 CHARS = [
@@ -79,11 +79,11 @@ def run_lprnet_inference(crop_bgr, model, device):
 
     crop_clahe = preprocess_crop_clahe(crop_bgr)
 
-    # CORREGIDO: Ahora sí se redimensiona la imagen con CLAHE aplicado
     img = cv2.resize(crop_clahe, (94, 24))
     img = (img.astype(np.float32) - 127.5) / 128.0
-    tensor = torch.tensor(img.transpose(2, 0, 1), dtype=torch.float32).unsqueeze(0).to(device)
 
+    tensor = torch.tensor(img.transpose(2, 0, 1), dtype=torch.float32).unsqueeze(0).to(device).half()
+    
     with torch.no_grad():
         preds = model(tensor)
         text = decode_greedy(preds)

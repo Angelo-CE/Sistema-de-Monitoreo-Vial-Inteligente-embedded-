@@ -10,13 +10,13 @@ from PIL import Image, ImageDraw, ImageFont
 # CONFIGURACIÓN DE RUTAS Y PARÁMETROS
 # ====================================================================
 TEMPLATES_DIR = "./scripts/plates_script/cr_plates_template"
-OUTPUT_IMG_DIR = "./Dataset_LPRNet_Synth/images"
-OUTPUT_LBL_DIR = "./Dataset_LPRNet_Synth/labels"
+OUTPUT_IMG_DIR = "../system-monitoring-files/datasets/Dataset_LPRNet_Synth/images"
+OUTPUT_LBL_DIR = "../system-monitoring-files/datasets/Dataset_LPRNet_Synth/labels"
 
 FONT_MAIN_PATH = os.path.join(TEMPLATES_DIR, "roadgeek-2005-engschrift.ttf")
 FONT_BAR_PATH = os.path.join(TEMPLATES_DIR, "biosolid-regular.ttf")
 
-NUM_SAMPLES = 4000 # Cantidad ideal para entrenar LPRNet desde cero
+NUM_SAMPLES = 25000 # Cantidad ideal para entrenar LPRNet desde cero
 
 os.makedirs(OUTPUT_IMG_DIR, exist_ok=True)
 os.makedirs(OUTPUT_LBL_DIR, exist_ok=True)
@@ -152,41 +152,59 @@ def create_cr_plate_image():
 # PROYECCIÓN A 94x24 + DEGRADACIÓN ADAPTATIVA PARA LPRNET
 # ====================================================================
 def warp_and_degrade_to_94x24(img_bgr):
-    """Proyecta la imagen a 94x24 aplicando perspectiva, ruido y desenfoque."""
+    """Proyecta la imagen a 94x24 aplicando perspectiva EXTREMA, fondos de parachoques/asfalto y ruido."""
     h, w = img_bgr.shape[:2]
 
-    # Simular imprecisión del bounding box/perspectiva en el detector
-    dx = w * 0.03
-    dy = h * 0.05
-    src_pts = np.float32([
-        [random.uniform(-dx, dx), random.uniform(-dy, dy)],
-        [w + random.uniform(-dx, dx), random.uniform(-dy, dy)],
-        [w + random.uniform(-dx, dx), h + random.uniform(-dy, dy)],
-        [random.uniform(-dx, dx), h + random.uniform(-dy, dy)]
+    # 1. Color de fondo aleatorio simulando asfalto (oscuro) o carrocería (claro)
+    if random.random() > 0.5:
+        bg_color = (random.randint(15, 50), random.randint(15, 50), random.randint(15, 50)) # Asfalto / Sombra
+    else:
+        bg_color = (random.randint(180, 230), random.randint(180, 230), random.randint(180, 230)) # Pintura clara
+
+    src_pts = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+
+    # 2. Deformación trapezoidal agresiva (simulando cámara en trípode a un lado de la vía)
+    # Generamos márgenes internos para que la placa no toque los bordes (simulando padding de YOLO)
+    px_min, px_max = 2, 14
+    py_min, py_max = 2, 8
+
+    # Esquinas base aleatorias dentro del canvas de 94x24
+    x1, y1 = random.uniform(px_min, px_max), random.uniform(py_min, py_max)
+    x2, y2 = 94 - random.uniform(px_min, px_max), random.uniform(py_min, py_max)
+    x3, y3 = 94 - random.uniform(px_min, px_max), 24 - random.uniform(py_min, py_max)
+    x4, y4 = random.uniform(px_min, px_max), 24 - random.uniform(py_min, py_max)
+
+    # Aplicar cizallamiento (shear) severo para torcer los caracteres
+    shear_y = random.uniform(-6, 6)
+    shear_x = random.uniform(-12, 12)
+
+    dst_pts = np.float32([
+        [x1 + shear_x, y1 + shear_y],
+        [x2, y2 - shear_y],
+        [x3 - shear_x, y3],
+        [x4, y4]
     ])
-    dst_pts = np.float32([[0, 0], [93, 0], [93, 23], [0, 23]])
 
     M = cv2.getPerspectiveTransform(src_pts, dst_pts)
-    crop = cv2.warpPerspective(img_bgr, M, (94, 24))
+    
+    # Warp aplicando el color de fondo para rellenar los espacios muertos
+    crop = cv2.warpPerspective(img_bgr, M, (94, 24), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=bg_color)
 
-    # 1. Variación de Brillo y Contraste
-    alpha = random.uniform(0.65, 1.15)
-    beta = random.uniform(-35, 35)
+    # 3. Degradación óptica severa
+    alpha = random.uniform(0.5, 1.4)
+    beta = random.uniform(-40, 40)
     crop = cv2.convertScaleAbs(crop, alpha=alpha, beta=beta)
 
-    # 2. Desenfoque Gaussiano / Movimiento aleatorio
-    if random.random() > 0.4:
-        crop = cv2.GaussianBlur(crop, (3, 3), 0)
+    if random.random() > 0.3:
+        crop = cv2.GaussianBlur(crop, (random.choice([3, 5]), random.choice([3, 5])), 0)
 
-    # 3. Ruido de sensor (Ruido Gaussiano)
-    if random.random() > 0.5:
-        sigma = random.uniform(4, 12)
+    if random.random() > 0.4:
+        sigma = random.uniform(5, 18)
         noise = np.random.normal(0, sigma, crop.shape).astype(np.float32)
         crop = np.clip(crop.astype(np.float32) + noise, 0, 255).astype(np.uint8)
 
-    # 4. Artefactos de compresión JPEG
     if random.random() > 0.3:
-        quality = random.randint(30, 75)
+        quality = random.randint(15, 60)
         _, encoded = cv2.imencode('.jpg', crop, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
         crop = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
 
